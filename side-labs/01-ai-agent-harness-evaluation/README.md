@@ -12,7 +12,7 @@
 | **Author** | Dalla Samuel (CyberJKD) |
 | **Date** | December 1 to 2, 2026 |
 | **Platform** | HP EliteBook 835 G8, Windows 11, WSL2 Ubuntu 24.04 |
-| **Lab Source** | NetworkChuck, "Best AI setup" short (sponsored by Hostinger): [youtube.com/watch?v=oeDmO6Z-yns](https://www.youtube.com/watch?v=oeDmO6Z-yns) |
+| **Lab Source** | [NetworkChuck, "Best AI setup"](https://www.youtube.com/watch?v=oeDmO6Z-yns) |
 | **Roadmap** | Side lab: AI-assisted security workflow tooling |
 
 ---
@@ -60,7 +60,7 @@ Agent tooling is spreading fast through short-form video, usually with one-line 
 
 ## Architecture
 
-![Architecture](screenshots/architecture.png)
+![Architecture](img/architecture.png)
 
 ```
 Windows 11 host (KEPT)
@@ -168,7 +168,7 @@ curl -fsSL https://ourlifeos.ai/install.sh | bash
 
 Interview: set my name (CyberJKD) and assistant name (Sifu), voice off, first project registered.
 
-![LifeOS interview and statusline](screenshots/lifeos-interview-statusline.png)
+![LifeOS interview and statusline](img/lifeos-interview-statusline.png)
 
 ### Step 3: Herdr (not installed)
 
@@ -200,7 +200,7 @@ irm https://claude.ai/install.ps1 | iex
 claude
 ```
 
-![Claude Code running natively on Windows](screenshots/claude-code-native-windows.png)
+![Claude Code running natively on Windows](img/claude-code-native-windows.png)
 
 ---
 
