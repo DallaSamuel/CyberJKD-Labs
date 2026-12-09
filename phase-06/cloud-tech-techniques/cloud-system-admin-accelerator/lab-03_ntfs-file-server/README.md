@@ -17,6 +17,124 @@
 
 ---
 
+## At a Glance
+
+> **60-second version for recruiters and hiring managers.** The full build log, evidence and review notes follow below.
+
+**What I built:** A 3-VM Windows file server environment on Azure (domain controller, file server, client), deployed entirely with Terraform, then hardened past the course spec.
+
+**Why it matters:** Department data is only reachable by the right AD groups, users can't even see shares they have no access to, and a denied access attempt leaves a Security log record that can be searched.
+
+**Walkthrough video:** _Loom link coming soon_ <!-- Replace with: [![Watch the walkthrough](images/video-thumbnail.png)](https://www.loom.com/share/YOUR-ID) -->
+
+| Result | Before | After |
+|---|---|---|
+| Checkov scan of the Terraform | 19 passed / 17 failed | **31 passed / 0 failed** (7 documented exceptions) |
+| Servers with public IPs | DC01, FS01, CLIENT01 | **CLIENT01 only**, RDP locked to one `/32` |
+| Test user passwords | 1 shared password | **5 unique 18-char secrets** in Key Vault |
+| NTFS permission model | Global groups granted directly | **AGDLP** via `DL_*` domain-local groups |
+| Denied access attempts | Silently blocked | **Logged** as Event 4656 (`Not granted`) |
+
+### Architecture
+
+```mermaid
+flowchart LR
+    ADMIN["Admin workstation<br/>Terraform + Azure CLI"] -->|terraform apply| RG
+    ADMIN -->|"RDP (admin /32 only)"| PIP
+
+    subgraph RG["RG-FileServerLab · Central US"]
+        direction TB
+        subgraph VNET["VNET-FileServerLab 10.0.0.0/16"]
+            subgraph SUBNET["Subnet-Servers 10.0.1.0/24 · NSG on subnet"]
+                DC01["DC01 · 10.0.1.4<br/>AD DS, DNS, GPO<br/>lab.local"]
+                FS01["FS01<br/>SMB shares, NTFS, ABE<br/>FSRM, audit SACLs"]
+                CLIENT01["CLIENT01<br/>Windows 11 Pro<br/>domain-joined"]
+            end
+        end
+        PIP["Public IP"] --> CLIENT01
+        NAT["NAT Gateway"] -.->|outbound only| DC01
+        NAT -.->|outbound only| FS01
+        KV["Key Vault (RBAC)<br/>admin + 5 user secrets"]
+        LAW["Log Analytics<br/>DCR: 4656 / 4663 / 4660"]
+        BUD["Budget alert $25/mo<br/>Auto-shutdown 23:00"]
+    end
+
+    STATE[("Remote state<br/>tfstatecyberjkd01")] --- ADMIN
+    CLIENT01 -->|SMB file access| FS01
+    DC01 -->|auth + GPO| CLIENT01
+    FS01 -.->|"AMA (not shipping, see Troubleshooting #8)"| LAW
+```
+
+### Access model (AGDLP)
+
+```mermaid
+flowchart LR
+    subgraph Accounts
+        JS[john.smith]
+        SJ[sarah.jones]
+        MB[mike.brown]
+        LW[lisa.white]
+        TD[tom.davis]
+    end
+    subgraph Global["Global groups"]
+        GIT[GRP_IT]
+        GFIN[GRP_Finance]
+        GHR[GRP_HR]
+        GSAL[GRP_Sales]
+    end
+    subgraph DomainLocal["Domain-local groups"]
+        DIT[DL_IT_FullControl]
+        DFM[DL_Finance_Modify]
+        DFR[DL_Finance_Read]
+        DHM[DL_HR_Modify]
+        DSM[DL_Sales_Modify]
+    end
+    subgraph Shares["FS01 shares (ABE on)"]
+        SIT[IT]
+        SFIN[Finance]
+        SHR[HR]
+        SSAL[Sales]
+    end
+    JS --> GIT
+    SJ --> GFIN
+    MB --> GFIN
+    LW --> GHR
+    TD --> GSAL
+    GIT --> DIT
+    GFIN --> DFM
+    GHR --> DFR
+    GHR --> DHM
+    GSAL --> DSM
+    DIT -->|Full Control| SIT & SFIN & SHR & SSAL
+    DFM -->|Modify| SFIN
+    DFR -->|Read| SFIN
+    DHM -->|Modify| SHR
+    DSM -->|Modify| SSAL
+```
+
+| User | Finance | HR | Sales | IT |
+|---|:---:|:---:|:---:|:---:|
+| john.smith (IT) | Full | Full | Full | Full |
+| sarah.jones, mike.brown (Finance) | Modify | No access (hidden) | No access (hidden) | No access (hidden) |
+| lisa.white (HR) | Read | Modify | No access (hidden) | No access (hidden) |
+| tom.davis (Sales) | Denied, logged as 4656 | No access (hidden) | Modify | No access (hidden) |
+
+### Replicate it
+
+```powershell
+git clone https://github.com/DallaSamuel/CyberJKD-Labs.git
+cd CyberJKD-Labs/phase-06/cloud-tech-techniques/cloud-system-admin-accelerator/lab-03_ntfs-file-server/terraform
+Copy-Item terraform.tfvars.example terraform.tfvars   # set rdp_source to YOUR_IP/32, never "*"
+terraform init; terraform plan -out tfplan; terraform apply tfplan
+cd ..; .\configure-lab.ps1 -KeyVaultName "<your-kv-name>"
+# ...test, then tear down so it stops billing
+cd terraform; terraform destroy
+```
+
+**Cost guardrails:** auto-shutdown at 23:00 and a $25/month budget alert are built in. Deallocate the VMs between sessions and `terraform destroy` when done.
+
+---
+
 ## Objective
 
 Deploy a three-tier Windows file server environment (domain controller, file server, client workstation) entirely through Terraform, then take it past the standard lab spec: replace the shared test password with per-user Key Vault secrets, rebuild the NTFS permission model on the AGDLP pattern instead of granting global groups directly, hide shares from users with no access to them, add storage quotas and file-type screens, map network drives automatically by group membership, and turn on object-access auditing so denied attempts are logged, not just silently blocked.
