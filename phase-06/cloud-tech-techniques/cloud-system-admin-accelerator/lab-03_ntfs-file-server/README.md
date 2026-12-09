@@ -393,7 +393,7 @@ No script for steps I-O (Key Vault per-user passwords, the `DL_*` groups and re-
 
 | Password | What the VM receives | Result |
 |---|---|---|
-| `Cyberjkd2026!Lab` | `Cyberjkd2026!Lab` | OK |
+| `Example2026!Lab` | `Example2026!Lab` | OK |
 | `My.Pass#2026` | `My\.Pass\#2026` | Mismatch |
 | `Pa$sword2026!` | `Pa\!` | Mismatch |
 | `Tab(1)+Sun` | `Tab\(1\)\+Sun` | Mismatch |
