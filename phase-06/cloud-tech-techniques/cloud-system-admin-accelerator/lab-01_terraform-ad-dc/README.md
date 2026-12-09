@@ -162,7 +162,7 @@ Azure Subscription (cyberjkd-labs)
 
 ![terraform.tfvars populated](images/08-terraform-tfvars-populated.png)
 
-> ⚠️ [Review Note 1](#review-notes-october-2026): this screenshot shows the real admin and DSRM passwords in plain text.
+> [Review Note 1](#review-notes-october-2026): the password values in this screenshot were redacted in December 2026.
 
 ![terraform init success](images/09-terraform-init-success.png)
 
@@ -266,7 +266,7 @@ az resource list --output table
 - [x] `terraform destroy` completes cleanly - `Resources: 9 destroyed`
 - [x] `az resource list` post-teardown shows only Azure's own auto-created NetworkWatcher resources, nothing billable remaining
 - [x] Terraform files parse cleanly and Checkov scans them (October 2026 - 9 passed, 5 failed, see Review Note 5)
-- [ ] No secrets visible in committed screenshots or the viewer guide: **no - see Review Note 1**
+- [x] No secrets visible in committed screenshots or the viewer guide: **fixed December 2026 - see Review Note 1**
 - [ ] Every secret passed to Azure through an encrypted channel: **no - DSRM password in public extension settings, see Review Note 2**
 
 ## Troubleshooting Log
@@ -298,7 +298,9 @@ I came back to this lab and re-checked it three ways: every screenshot, the comm
 - they reveal a pattern a guesser could try elsewhere;
 - they undercut the README's own "Secrets live in plaintext" production point.
 
-For future labs, blur or crop secrets before screenshotting. Replacing this image now would need a new image file and an updated PDF, and the old versions would still be in git history. That's a decision for me to make, so this review doesn't change either file.
+For future labs, blur or crop secrets before screenshotting.
+
+*Update - December 2026.* Both password values are now redacted in `images/08-terraform-tfvars-populated.png` and in the copy of that image on page 9 of the viewer guide PDF. Earlier versions of both files are still in the repo's git history, so the original passwords are treated as permanently burned and are not used anywhere.
 
 **2. The DSRM password is sent through the extension's public `settings`, in clear text.** `main.tf` builds `commandToExecute` - including `Install-ADDSForest ... -SafeModeAdministratorPassword (ConvertTo-SecureString '${var.dsrm_password}' ...)` - inside the extension's `settings` block. Microsoft's [Custom Script Extension documentation](https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/custom-script-windows) says public settings "are sent in clear text to the VM," while protected settings are encrypted, and it specifically says to use protected settings when the command "includes secrets such as a password." `sensitive = true` on the variable only hides it from `plan` output; it doesn't change where Azure stores it. The fix is a one-word change: move the same JSON from `settings` into `protected_settings`. Both passwords also sit in `terraform.tfstate` regardless, which is one more reason for the remote, access-controlled state backend already on the production list.
 
