@@ -1,0 +1,7 @@
+resource_group_name = "rg-vmharden-lab"
+vm_name             = "vm-harden01"
+
+# Run .\scripts\01-get-object-ids.ps1 to get these
+sysadmin_object_id     = "REPLACE_WITH_SYSADMIN_OBJECT_ID"
+support_user_object_id = "REPLACE_WITH_SUPPORTTECH_OBJECT_ID"
+auditor_object_id      = "REPLACE_WITH_AUDITOR_OBJECT_ID"
